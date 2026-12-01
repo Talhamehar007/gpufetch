@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 1
-- **Total Git Commits Created Across All Entries:** 1
+- **Total Separate Work Sessions Logged:** 2
+- **Total Git Commits Created Across All Entries:** 2
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #2 | 2026-12-01T20:16:42Z | Bump version to v0.31, fix --list-gpus exit status, clear compiler warnings, and document fork | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`ba05dcb`) | [Jump to Entry #2](#entry-2) |
 | Entry #1 | 2026-12-01T20:14:00Z | Add native macOS Apple Silicon Metal and IOKit backend to gpufetch | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`02f78ba`) | [Jump to Entry #1](#entry-1) |
 
 ---
@@ -63,5 +64,50 @@ Ported `Dr-Noob/gpufetch` to macOS by implementing a native Apple Silicon **Meta
   - `./gpufetch --list-gpus` — `GPU 0: Apple M4 (10 GPU cores, Metal)`.
   - Installed binary to `~/.local/bin/gpufetch` and confirmed it resolves on `PATH`.
 - **Breaking Changes / Side Effects:** None. All Linux backends (`cuda`, `hsa`, `intel`) remain intact.
+
+---
+
+<a id="entry-2"></a>
+## [Entry #2] 2026-12-01T20:16:42Z — Bump version to v0.31, fix --list-gpus exit status, clear compiler warnings, and document fork
+
+- **Date & Exact Timestamp:** `2026-12-01T20:16:42Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini 4 Neon (High)`
+- **Category:** `Changed`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`ba05dcb`)`
+  - Commit `ba05dcb` (`2026-12-01T20:16:42Z`): `chore(release): bump version to 0.31, fix --list-gpus exit status, and document macOS fork`
+- **Files Touched Summary:** `4 files changed, 68 insertions(+), 28 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Prepared `gpufetch v0.31` for release on the macOS-enabled fork (`Talhamehar007/gpufetch`). Bumped `VERSION` to `0.31`, fixed an upstream CLI exit-code bug where `--list-gpus` returned `bool true` (`1`) straight from `main()` instead of `EXIT_SUCCESS` (`0`), replaced the remaining deprecated `sprintf` calls with bounded `snprintf` so macOS AppleClang builds with zero warnings, and updated `README.md` with clear upstream attribution to `Dr-Noob/gpufetch`, a summary of macOS fork features/fixes, sample Apple M4 output, and prebuilt macOS `arm64` release install instructions.
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`src/common/main.cpp`** (`+2 / -2`):
+  - **Functions / Classes / Symbols Modified:** `VERSION`, `main()`.
+  - **Detailed Breakdown of Changes:** Updated `VERSION` from `"0.30"` to `"0.31"`; changed `return print_gpus_list(list);` to `return print_gpus_list(list) ? EXIT_SUCCESS : EXIT_FAILURE;`.
+  - **Reason & Technical Impact:** Cuts release `v0.31` and ensures `gpufetch --list-gpus` exits cleanly with status `0` in scripts and pipelines.
+
+- **`src/common/args.cpp` & `src/common/uarch.cpp`** (`+11 / -9`):
+  - **Functions / Classes / Symbols Modified:** `build_short_options()`, `get_str_process()`.
+  - **Detailed Breakdown of Changes:** Replaced deprecated `sprintf` calls with bounded `snprintf`.
+  - **Reason & Technical Impact:** Eliminates all remaining macOS SDK deprecation warnings so `./build.sh metal` compiles with `0` warnings end-to-end.
+
+- **`README.md`** (`+55 / -17`):
+  - **Functions / Classes / Symbols Modified:** Header, fork highlights, sample M4 output, Installation section.
+  - **Detailed Breakdown of Changes:** Added explicit fork attribution to `https://github.com/Dr-Noob/gpufetch`, listed all `v0.31` macOS additions and upstream fixes, embedded sample Apple M4 output, and added prebuilt macOS `arm64` tarball + build-from-source install instructions pointing to `Talhamehar007/gpufetch`.
+  - **Reason & Technical Impact:** Gives macOS and Linux users accurate fork documentation and one-step release installation.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `./build.sh metal` — `0` compiler warnings across all targets; produced Mach-O 64-bit `arm64` executable.
+  - `install -m 0755 build/gpufetch ~/.local/bin/gpufetch` — installed on `PATH`.
+  - `gpufetch --version` — `gpufetch v0.31` (exit `0`).
+  - `gpufetch --list-gpus` — `GPU 0: Apple M4 (10 GPU cores, Metal)` (exit `0`).
+  - `gpufetch --color apple` — rendered full 16-attribute Apple M4 GPU report cleanly (exit `0`).
+- **Breaking Changes / Side Effects:** None (`--list-gpus` exit status bug fixed from `1` to `0`).
 
 ---
