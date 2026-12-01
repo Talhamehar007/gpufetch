@@ -1,0 +1,24 @@
+{
+  "schema": 2,
+  "file": "CHANGELOG.md",
+  "generated_at": "2026-12-01T20:14:22Z",
+  "totals": {
+    "entries": 1,
+    "commits": 1
+  },
+  "entries": [
+    {
+      "number": 1,
+      "title": "Add native macOS Apple Silicon Metal and IOKit backend to gpufetch",
+      "timestamp": "2026-12-01T20:14:00Z",
+      "agent": "Antigravity (agy)",
+      "model": "Gemini 4 Neon (High)",
+      "status": "committed",
+      "tier": "full",
+      "commits": [
+        "02f78ba"
+      ],
+      "files": "13 files changed, 624 insertions(+), 33 deletions(-)"
+    }
+  ]
+}
