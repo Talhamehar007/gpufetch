@@ -49,15 +49,17 @@ gpufetch is a command-line tool written in C++ that displays the GPU information
 ## 1. Support
 gpufetch supports the following GPUs:
 
+- **Apple Silicon** GPUs (M1 / M2 / M3 / M4 / M5 via native Metal + IOKit on **macOS**)
 - **NVIDIA** GPUs (Compute Capability >= 2.0)
 - **AMD** GPUs (Experimental) (RDNA 3.0, CDNA 3.0)
 - **Intel** iGPUs (Generation >= Gen6)
 
-Only compilation under **Linux** is supported.
+Compilation is supported under **Linux** and **macOS** (Apple Silicon Metal backend).
 
 ## 2. Backends
-gpufetch is made up of three backends:
+gpufetch is made up of four backends:
 
+- Metal backend (macOS / Apple Silicon)
 - CUDA backend
 - HSA backend
 - Intel backend
@@ -99,10 +101,13 @@ and optionally:
 
 To build gpufetch, just clone the repo and run `./build.sh`:
 
-```
-git clone https://github.com/Dr-Noob/gpufetch
-cd gpufetch
-./build.sh
+```bash
+# macOS (Apple Silicon — requires Xcode Command Line Tools & cmake)
+./build.sh metal
+./gpufetch
+
+# Linux (pick one or more: cuda, hsa, intel)
+./build.sh cuda
 ./gpufetch
 ```
 
@@ -113,6 +118,7 @@ By default, `gpufetch` will print the GPU logo with the system color scheme. How
 
  By specifying a name, gpufetch will use the specific colors of each manufacture. Valid values are:
 
+- apple
 - intel
 - amd
 - nvidia

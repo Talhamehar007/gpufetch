@@ -12,6 +12,7 @@
 #include "../cuda/cuda.hpp"
 #include "../hsa/hsa.hpp"
 #include "../intel/intel.hpp"
+#include "../metal/metal.hpp"
 
 #define MAX_GPUS 1000
 
@@ -55,7 +56,23 @@ struct gpu_list* get_gpu_list() {
 
 #ifdef BACKEND_INTEL
   list->gpus[idx] = get_gpu_info_intel(devices);
-  if(list->gpus[idx] != NULL) list->num_gpus++;
+  if(list->gpus[idx] != NULL) {
+    idx++;
+    list->num_gpus++;
+  }
+#endif
+
+#ifdef BACKEND_METAL
+  {
+    int metal_idx = 0;
+    while(idx < MAX_GPUS) {
+      struct gpu_info* g = get_gpu_info_metal(metal_idx);
+      if(g == NULL) break;
+      list->gpus[idx++] = g;
+      list->num_gpus++;
+      metal_idx++;
+    }
+  }
 #endif
 
   return list;
@@ -70,13 +87,18 @@ bool print_gpus_list(struct gpu_list* list) {
       #endif
     }
     else if(list->gpus[i]->vendor == GPU_VENDOR_AMD) {
-      #ifdef BACKEND_AMD
+      #ifdef BACKEND_HSA
         print_gpu_hsa(list->gpus[i]);
       #endif
     }
     else if(list->gpus[i]->vendor == GPU_VENDOR_INTEL) {
       #ifdef BACKEND_INTEL
         print_gpu_intel(list->gpus[i]);
+      #endif
+    }
+    else if(list->gpus[i]->vendor == GPU_VENDOR_APPLE) {
+      #ifdef BACKEND_METAL
+        print_gpu_metal(list->gpus[i]);
       #endif
     }
   }
@@ -101,6 +123,13 @@ void print_enabled_backends() {
 
   printf("- Intel backend: ");
 #ifdef BACKEND_INTEL
+  printf("%sON%s\n", C_FG_GREEN, C_RESET);
+#else
+  printf("%sOFF%s\n", C_FG_RED, C_RESET);
+#endif
+
+  printf("- Metal backend: ");
+#ifdef BACKEND_METAL
   printf("%sON%s\n", C_FG_GREEN, C_RESET);
 #else
   printf("%sOFF%s\n", C_FG_RED, C_RESET);

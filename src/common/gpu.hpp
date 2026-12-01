@@ -8,7 +8,8 @@
 enum {
   GPU_VENDOR_NVIDIA,
   GPU_VENDOR_AMD,
-  GPU_VENDOR_INTEL
+  GPU_VENDOR_INTEL,
+  GPU_VENDOR_APPLE
 };
 
 enum {
@@ -19,7 +20,10 @@ enum {
   MEMTYPE_GDDR5X,
   MEMTYPE_GDDR6,
   MEMTYPE_GDDR6X,
-  MEMTYPE_HBM2
+  MEMTYPE_HBM2,
+  MEMTYPE_LPDDR4X,
+  MEMTYPE_LPDDR5,
+  MEMTYPE_LPDDR5X
 };
 
 typedef int32_t VENDOR;
@@ -59,13 +63,24 @@ struct topology_i {
   int32_t eu_subslice;
 };
 
+// Apple Metal topology
+struct topology_m {
+  int32_t gpu_cores;
+  int32_t execution_units;
+  int32_t fp32_alus;
+  int64_t working_set_bytes;
+  int64_t peak_performance_fp16;
+  char* metal_family;
+  char* features;
+};
+
 struct memory {
   int64_t size_bytes;
   MEMTYPE type;
   int32_t bus_width;
   int32_t freq;
   int32_t clk_mul; // clock multiplier
-  int32_t lds_size; // HSA specific for now
+  int32_t lds_size; // HSA / Metal threadgroup memory
 };
 
 struct gpu_info {
@@ -85,6 +100,8 @@ struct gpu_info {
   struct topology_h* topo_h;
   // Intel specific
   struct topology_i* topo_i;
+  // Apple Metal specific
+  struct topology_m* topo_m;
 };
 
 VENDOR get_gpu_vendor(struct gpu_info* gpu);

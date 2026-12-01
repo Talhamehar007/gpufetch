@@ -9,11 +9,21 @@ set(COMMON_DIR "${SRC_DIR}/common")
 set(CUDA_DIR "${SRC_DIR}/cuda")
 set(HSA_DIR "${SRC_DIR}/hsa")
 set(INTEL_DIR "${SRC_DIR}/intel")
+set(METAL_DIR "${SRC_DIR}/metal")
 
 # Make sure that at least one backend is enabled.
 # It does not make sense that the user has not specified any backend.
-if(NOT ENABLE_INTEL_BACKEND AND NOT ENABLE_CUDA_BACKEND AND NOT ENABLE_HSA_BACKEND)
+if(NOT ENABLE_INTEL_BACKEND AND NOT ENABLE_CUDA_BACKEND AND NOT ENABLE_HSA_BACKEND AND NOT ENABLE_METAL_BACKEND)
   message(FATAL_ERROR "No backend was enabled! Please enable at least one backend with -DENABLE_XXX_BACKEND")
+endif()
+
+if(ENABLE_METAL_BACKEND)
+  if(APPLE)
+    enable_language(OBJCXX)
+  else()
+    message(STATUS "Metal backend is only supported on macOS, disabling Metal backend")
+    set(ENABLE_METAL_BACKEND false)
+  endif()
 endif()
 
 if(ENABLE_CUDA_BACKEND)
@@ -79,7 +89,7 @@ set(GPUFECH_COMMON
 
 set(GPUFETCH_LINK_TARGETS z)
 
-if(NOT(ENABLE_HSA_BACKEND AND NOT ENABLE_CUDA_BACKEND AND NOT ENABLE_INTEL_BACKEND))
+if(NOT((ENABLE_HSA_BACKEND OR ENABLE_METAL_BACKEND) AND NOT ENABLE_CUDA_BACKEND AND NOT ENABLE_INTEL_BACKEND))
   # Look for pciutils only if not building HSA only.
   #
   # This has the (intented) secondary effect that if only HSA backend is enabled
@@ -185,6 +195,19 @@ if(ENABLE_HSA_BACKEND)
   target_link_libraries(gpufetch hsa_backend)
 endif()
 
+if(ENABLE_METAL_BACKEND)
+  target_compile_definitions(gpufetch PUBLIC BACKEND_METAL)
+
+  add_library(metal_backend STATIC ${METAL_DIR}/metal.mm)
+  target_compile_options(metal_backend PRIVATE -fobjc-arc -Wall -Wextra)
+  target_link_libraries(metal_backend PRIVATE
+    "-framework Metal"
+    "-framework Foundation"
+    "-framework IOKit"
+  )
+  target_link_libraries(gpufetch metal_backend)
+endif()
+
 target_link_libraries(gpufetch ${GPUFETCH_LINK_TARGETS})
 install(TARGETS gpufetch DESTINATION bin)
 
@@ -215,5 +238,10 @@ if(ENABLE_INTEL_BACKEND)
   message(STATUS "Intel backend: ${BoldGreen}ON${ColorReset}")
 else()
   message(STATUS "Intel backend: ${BoldRed}OFF${ColorReset}")
+endif()
+if(ENABLE_METAL_BACKEND)
+  message(STATUS "Metal backend: ${BoldGreen}ON${ColorReset}")
+else()
+  message(STATUS "Metal backend: ${BoldRed}OFF${ColorReset}")
 endif()
 message(STATUS "----------------------")

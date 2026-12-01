@@ -28,7 +28,10 @@ static const char *memtype_str[] = {
   /*[MEMTYPE_GDDR5X]  = */ "GDDR5X",
   /*[MEMTYPE_GDDR6]   = */ "GDDR6",
   /*[MEMTYPE_GDDR6X]  = */ "GDDR6X",
-  /*[MEMTYPE_HBM2]    = */ "HBM2"
+  /*[MEMTYPE_HBM2]    = */ "HBM2",
+  /*[MEMTYPE_LPDDR4X] = */ "LPDDR4X",
+  /*[MEMTYPE_LPDDR5]  = */ "LPDDR5",
+  /*[MEMTYPE_LPDDR5X] = */ "LPDDR5X"
 };
 
 VENDOR get_gpu_vendor(struct gpu_info* gpu) {
@@ -63,7 +66,7 @@ char* get_freq_as_str_mhz(int64_t freq) {
   if(freq == UNKNOWN_FREQ || freq < 0)
     snprintf(string, strlen(STRING_UNKNOWN)+1, STRING_UNKNOWN);
   else
-    snprintf(string, size, "%ld " STRING_MEGAHERZ, freq);
+    snprintf(string, size, "%lld " STRING_MEGAHERZ, (long long)freq);
 
   return string;
 }
@@ -92,22 +95,22 @@ char* get_str_memory_type(struct gpu_info* gpu) {
 }
 
 char* get_str_bus_width(struct gpu_info* gpu) {
-  uint32_t size = 3+1+3+1;
+  uint32_t size = 16;
   assert(strlen(STRING_UNKNOWN)+1 <= size);
   char* string = (char *) ecalloc(size, sizeof(char));
 
-  sprintf(string, "%d bit", gpu->mem->bus_width);
+  snprintf(string, size, "%d bit", gpu->mem->bus_width);
 
   return string;
 }
 
 char* get_str_lds_size(struct gpu_info* gpu) {
   // TODO: Show XX KB (XX MB Total) like in cpufetch
-  uint32_t size = 3+1+3+1;
+  uint32_t size = 16;
   assert(strlen(STRING_UNKNOWN)+1 <= size);
   char* string = (char *) ecalloc(size, sizeof(char));
 
-  sprintf(string, "%d KB", gpu->mem->lds_size / 1024);
+  snprintf(string, size, "%d KB", gpu->mem->lds_size / 1024);
 
   return string;
 }

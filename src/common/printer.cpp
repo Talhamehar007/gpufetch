@@ -14,6 +14,8 @@
 #include "../hsa/uarch.hpp"
 #include "../cuda/cuda.hpp"
 #include "../cuda/uarch.hpp"
+#include "../metal/metal.hpp"
+#include "../metal/uarch.hpp"
 
 #ifdef _WIN32
   #define NOMINMAX
@@ -60,8 +62,15 @@ enum {
   ATTRIBUTE_MEMORY_FREQ,   // CUDA
   ATTRIBUTE_BUS_WIDTH,     // CUDA,HSA
   ATTRIBUTE_PEAK_TENSOR,   // CUDA
-  ATTRIBUTE_EUS,           // Intel
+  ATTRIBUTE_EUS,           // Intel,Metal
   ATTRIBUTE_GT,            // Intel
+  ATTRIBUTE_GPU_CORES,     // Metal
+  ATTRIBUTE_FP32_ALUS,     // Metal
+  ATTRIBUTE_METAL_FAMILY,  // Metal
+  ATTRIBUTE_THREADGROUP,   // Metal
+  ATTRIBUTE_WORKING_SET,   // Metal
+  ATTRIBUTE_PEAK_FP16,     // Metal
+  ATTRIBUTE_FEATURES,      // Metal
 };
 
 static const AttributeField ATTRIBUTE_INFO[] = {
@@ -86,6 +95,13 @@ static const AttributeField ATTRIBUTE_INFO[] = {
   { ATTRIBUTE_PEAK_TENSOR,   "Peak Performance (MMA):", "Peak Perf.(MMA):" },
   { ATTRIBUTE_EUS,           "Execution Units:",        "EUs:" },
   { ATTRIBUTE_GT,            "Graphics Tier:",          "GT:" },
+  { ATTRIBUTE_GPU_CORES,     "GPU Cores:",              "Cores:" },
+  { ATTRIBUTE_FP32_ALUS,     "FP32 ALUs:",              "ALUs:" },
+  { ATTRIBUTE_METAL_FAMILY,  "Metal Family:",           "Metal:" },
+  { ATTRIBUTE_THREADGROUP,   "Threadgroup Memory:",     "TG Mem:" },
+  { ATTRIBUTE_WORKING_SET,   "Max Working Set:",        "Working Set:" },
+  { ATTRIBUTE_PEAK_FP16,     "Peak Performance (FP16):", "Peak (FP16):" },
+  { ATTRIBUTE_FEATURES,      "Features:",               "Features:" },
 };
 
 struct terminal {
@@ -234,6 +250,9 @@ void choose_ascii_art(struct ascii* art, struct color** cs, struct terminal* ter
   }
   else if(art->vendor == GPU_VENDOR_INTEL) {
     art->art = choose_ascii_art_aux(&logo_intel_l, &logo_intel, term, lf);
+  }
+  else if(art->vendor == GPU_VENDOR_APPLE) {
+    art->art = choose_ascii_art_aux(&logo_apple_l, &logo_apple, term, lf);
   }
   else {
     art->art = &logo_unknown;
@@ -536,6 +555,84 @@ bool print_gpufetch_amd(struct gpu_info* gpu, STYLE s, struct color** cs, struct
 }
 #endif
 
+#ifdef BACKEND_METAL
+bool print_gpufetch_metal(struct gpu_info* gpu, STYLE s, struct color** cs, struct terminal* term) {
+  struct ascii* art = set_ascii(get_gpu_vendor(gpu), s);
+
+  if(art == NULL)
+    return false;
+
+  char* gpu_name = get_str_gpu_name(gpu);
+  char* gpu_chip = get_str_chip_metal(gpu->arch);
+  char* uarch = get_str_uarch_metal(gpu->arch);
+  char* manufacturing_process = get_str_process(gpu->arch);
+  char* max_frequency = get_str_freq(gpu);
+  char* cores = get_str_metal_cores(gpu);
+  char* eus = get_str_metal_eus(gpu);
+  char* alus = get_str_metal_alus(gpu);
+  char* mem_size = get_str_memory_size(gpu);
+  char* mem_type = get_str_memory_type(gpu);
+  char* bus_width = get_str_bus_width(gpu);
+  char* working_set = get_str_metal_working_set(gpu);
+  char* tg_mem = get_str_lds_size(gpu);
+  char* pp = get_str_peak_performance(gpu);
+  char* pp_fp16 = get_str_metal_peak_fp16(gpu);
+
+  size_t mem_len = strlen(mem_size) + strlen(mem_type) + 12;
+  char* mem = (char *) emalloc(sizeof(char) * mem_len);
+  snprintf(mem, mem_len, "%s %s (Unified)", mem_size, mem_type);
+
+  setAttribute(art, ATTRIBUTE_NAME, gpu_name);
+  if(gpu_chip != NULL) {
+    setAttribute(art, ATTRIBUTE_CHIP, gpu_chip);
+  }
+  setAttribute(art, ATTRIBUTE_UARCH, uarch);
+  setAttribute(art, ATTRIBUTE_METAL_FAMILY, gpu->topo_m->metal_family);
+  setAttribute(art, ATTRIBUTE_TECHNOLOGY, manufacturing_process);
+  setAttribute(art, ATTRIBUTE_FREQUENCY, max_frequency);
+  setAttribute(art, ATTRIBUTE_GPU_CORES, cores);
+  setAttribute(art, ATTRIBUTE_EUS, eus);
+  setAttribute(art, ATTRIBUTE_FP32_ALUS, alus);
+  setAttribute(art, ATTRIBUTE_MEMORY, mem);
+  setAttribute(art, ATTRIBUTE_WORKING_SET, working_set);
+  setAttribute(art, ATTRIBUTE_BUS_WIDTH, bus_width);
+  setAttribute(art, ATTRIBUTE_THREADGROUP, tg_mem);
+  setAttribute(art, ATTRIBUTE_PEAK, pp);
+  setAttribute(art, ATTRIBUTE_PEAK_FP16, pp_fp16);
+  setAttribute(art, ATTRIBUTE_FEATURES, gpu->topo_m->features);
+
+  bool use_short = false;
+  uint32_t longest_attribute = longest_attribute_length(art, use_short);
+  uint32_t longest_field = longest_field_length(art, longest_attribute);
+  choose_ascii_art(art, cs, term, longest_field);
+
+  if(!ascii_fits_screen(term->w, *art->art, longest_field)) {
+    use_short = true;
+    longest_attribute = longest_attribute_length(art, use_short);
+  }
+
+  print_ascii_generic(art, longest_attribute, term->w - art->art->width, use_short);
+
+  free(manufacturing_process);
+  free(max_frequency);
+  free(cores);
+  free(eus);
+  free(alus);
+  free(mem_size);
+  free(mem_type);
+  free(mem);
+  free(bus_width);
+  free(working_set);
+  free(tg_mem);
+  free(pp);
+  free(pp_fp16);
+  free(art->attributes);
+  free(art);
+
+  return true;
+}
+#endif
+
 struct terminal* get_terminal_size() {
   struct terminal* term = (struct terminal*) emalloc(sizeof(struct terminal));
 
@@ -585,6 +682,13 @@ bool print_gpufetch(struct gpu_info* gpu, STYLE s, struct color** cs) {
   else if(gpu->vendor == GPU_VENDOR_INTEL) {
     #ifdef BACKEND_INTEL
       return print_gpufetch_intel(gpu, s, cs, term);
+    #else
+      return false;
+    #endif
+  }
+  else if(gpu->vendor == GPU_VENDOR_APPLE) {
+    #ifdef BACKEND_METAL
+      return print_gpufetch_metal(gpu, s, cs, term);
     #else
       return false;
     #endif

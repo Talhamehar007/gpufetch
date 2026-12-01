@@ -36,6 +36,9 @@ void print_help(char *argv[]) {
   printf("  Color scheme can be set using a predefined color scheme or a custom one:\n");
   printf("  1. To use a predefined color scheme, the name of the scheme must be provided. Possible values are:\n");
   printf("  * \"nvidia\":  Use NVIDIA default color scheme \n");
+  printf("  * \"amd\":     Use AMD default color scheme \n");
+  printf("  * \"intel\":   Use Intel default color scheme \n");
+  printf("  * \"apple\":   Use Apple Metal default color scheme \n");
   printf("  2. To use a custom color scheme, 4 colors must be given in RGB with the format: R,G,B:R,G,B:...\n");
   printf("  The first 2 colors are the GPU art color and the following 2 colors are the text colors\n");
 

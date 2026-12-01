@@ -6,13 +6,14 @@ Usage: $0 <backends> [build_type]
 
   <backends>    MANDATORY. Comma-separated list of 
                 backends to enable.
-                Valid options: hsa, intel, cuda
-                Example: hsa,cuda
+                Valid options: hsa, intel, cuda, metal
+                Example: hsa,cuda (Linux) or metal (macOS)
 
   [build_type]  OPTIONAL. Build type. Valid options:
                 debug, release (default: release)
 
 Examples:
+  $0 metal
   $0 hsa,intel debug
   $0 cuda
   $0 hsa,intel,cuda release
@@ -54,19 +55,23 @@ fi
 # Split comma-separated backends into an array
 IFS=',' read -r -a BACKENDS <<< "$BACKEND_ARG"
 
-# Validate build type 
-if [[ "$BUILD_TYPE" != "debug" && "$BUILD_TYPE" != "release" ]]
-then
-  echo "Error: Invalid build type '$BUILD_TYPE'."
-  echo "Valid options are: debug, release"
-  exit 1
-fi
-
-# From lower to upper case
-CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=${BUILD_TYPE^}"
+# Validate build type and convert to CMake casing (portable for macOS Bash 3.2)
+case "$BUILD_TYPE" in
+  debug)
+    CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Debug"
+    ;;
+  release)
+    CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release"
+    ;;
+  *)
+    echo "Error: Invalid build type '$BUILD_TYPE'."
+    echo "Valid options are: debug, release"
+    exit 1
+    ;;
+esac
 
 # Validate backends
-VALID_BACKENDS=("hsa" "intel" "cuda")
+VALID_BACKENDS=("hsa" "intel" "cuda" "metal")
 
 for BACKEND in "${BACKENDS[@]}"; do
   case "$BACKEND" in
@@ -78,6 +83,9 @@ for BACKEND in "${BACKENDS[@]}"; do
       ;;
     cuda)
       CMAKE_FLAGS+=" -DENABLE_CUDA_BACKEND=ON"
+      ;;
+    metal)
+      CMAKE_FLAGS+=" -DENABLE_METAL_BACKEND=ON"
       ;;
     *)
       echo "ERROR: Invalid backend '$BACKEND'."
@@ -114,6 +122,8 @@ cmake $CMAKE_FLAGS ..
 os=$(uname)
 if [ "$os" == 'Linux' ]; then
   make -j$(nproc)
+elif [ "$os" == 'Darwin' ]; then
+  make -j$(sysctl -n hw.ncpu)
 elif [ "$os" == 'FreeBSD' ]; then
   gmake -j4
 fi
