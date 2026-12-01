@@ -149,10 +149,11 @@ int max_arg_str_length() {
 char* build_short_options() {
   const char *c = args_chr;
   int len = sizeof(args_chr) / sizeof(args_chr[0]);
-  char* str = (char *) emalloc(sizeof(char) * (len*2 + 1));
-  memset(str, 0, sizeof(char) * (len*2 + 1));
+  size_t buf_len = (size_t)(len * 2 + 1);
+  char* str = (char *) emalloc(sizeof(char) * buf_len);
+  memset(str, 0, sizeof(char) * buf_len);
 
-  sprintf(str, "%c:%c:%c%c%c%c%c%c", c[ARG_GPU],
+  snprintf(str, buf_len, "%c:%c:%c%c%c%c%c%c", c[ARG_GPU],
   c[ARG_COLOR], c[ARG_HELP], c[ARG_LIST],
   c[ARG_LOGO_SHORT], c[ARG_LOGO_LONG],
   c[ARG_VERBOSE], c[ARG_VERSION]);

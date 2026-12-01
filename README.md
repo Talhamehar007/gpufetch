@@ -1,31 +1,56 @@
 <p align="center"><img width=50% src="./pictures/gpufetch.png"></p>
 
-<h4 align="center">Simple yet fancy GPU architecture fetching tool</h4>
+<h4 align="center">Simple yet fancy GPU architecture fetching tool — macOS (Apple Silicon) + Linux Fork</h4>
 
-<p align="center"> </p>
+<p align="center">
+  <strong>Fork of <a href="https://github.com/Dr-Noob/gpufetch">Dr-Noob/gpufetch</a></strong> adding a native <strong>macOS Apple Silicon Metal + IOKit</strong> backend (M1 / M2 / M3 / M4 / M5), prebuilt macOS arm64 release binaries, and macOS build/CLI fixes.
+</p>
 
 <div align="center">
-  <img height="22px" src="https://img.shields.io/github/v/tag/Dr-Noob/gpufetch?label=gpufetch&style=flat-square">
-  <a href="https://github.com/Dr-Noob/gpufetch/stargazers">
-    <img height="22px" src="https://img.shields.io/github/stars/Dr-Noob/gpufetch?color=4CC61F&style=flat-square">
+  <img height="22px" src="https://img.shields.io/github/v/tag/Talhamehar007/gpufetch?label=gpufetch&style=flat-square">
+  <a href="https://github.com/Talhamehar007/gpufetch/releases">
+    <img height="22px" src="https://img.shields.io/github/v/release/Talhamehar007/gpufetch?label=release&style=flat-square&color=38bdf8">
   </a>
-  <a href="https://github.com/Dr-Noob/gpufetch/issues">
-    <img height="22px" src="https://img.shields.io/github/issues/Dr-Noob/gpufetch?style=flat-square">
-  </a>
-  <a href="https://github.com/Dr-Noob/gpufetch/blob/master/LICENSE">
-    <img height="22px" src="https://img.shields.io/github/license/Dr-Noob/gpufetch?color=orange&style=flat-square">
+  <a href="https://github.com/Talhamehar007/gpufetch/blob/master/LICENSE">
+    <img height="22px" src="https://img.shields.io/github/license/Talhamehar007/gpufetch?color=orange&style=flat-square">
   </a>
 </div>
 
 <p align="center"> </p>
 
 <p align="center">
-gpufetch is a command-line tool written in C++ that displays the GPU information in a clean and beautiful way
+gpufetch is a command-line tool written in C++ / Objective-C++ that displays GPU architecture information in a clean and beautiful way.
 </p>
 
 <p align="center">
 <img width=80% src="./pictures/examples.gif">
 </p>
+
+### What This Fork Adds & Fixes (`v0.31`)
+- **Native macOS Apple Silicon Backend (`src/metal/`):** Uses Apple **Metal** (`MTLCopyAllDevices`, Metal GPU family, ray tracing, threadgroup memory, max working set) and **IOKit** (`AGXAccelerator` `gpu-core-count` & `IOClass`, `pmgr` `voltage-states9` real hardware max GPU clock, `hw.memsize` unified memory) — zero external dependencies or `sudo` needed.
+- **M1 / M2 / M3 / M4 / M5 Coverage:** Reports GPU cores, Execution Units (`16/core`), FP32 ALUs (`128/core`), LPDDR4X/5/5X unified memory + bus width, Peak FP32 & FP16 TFLOP/s, Dynamic Caching, Hardware RT, and Mesh Shading, plus an Apple ASCII logo and `--color apple` preset.
+- **macOS Build System (`CMakeLists.txt` & `build.sh`):** Adds `ENABLE_METAL_BACKEND` (`OBJCXX`, Metal/Foundation/IOKit frameworks, skips Linux `pciutils`), fixes Bash 3.2 compatibility (`${BUILD_TYPE^}`), and adds `Darwin` `make -j$(sysctl -n hw.ncpu)`.
+- **Upstream Fixes:** Fixes `--list-gpus` exit status (exits `0` on success instead of `1`), fixes `#ifdef BACKEND_AMD` → `#ifdef BACKEND_HSA` in `print_gpus_list()`, widens bus-width buffer for `1024 bit` GPUs, and replaces deprecated `sprintf` calls for a zero-warning AppleClang build.
+
+```text
+                      ..'             Name:        Apple M4
+                  ,xNMM.              Processor:   AGXAcceleratorG16G
+                .OMMMMo               uArch:       Apple G16
+                lMM"                  Metal:       Apple 9 (Metal 3)
+      .;loddo:.  .olloddol;.          Technology:  3nm
+    cKMMMMMMMMMMNWMMMMMMMMMM0:        Max Freq.:   1578 MHz
+  .KMMMMMMMMMMMMMMMMMMMMMMMWd.        Cores:       10
+  XMMMMMMMMMMMMMMMMMMMMMMMX.          EUs:         160
+ ;MMMMMMMMMMMMMMMMMMMMMMMM:           ALUs:        1280
+ :MMMMMMMMMMMMMMMMMMMMMMMM:           Memory:      24 GiB LPDDR5X (Unified)
+ .MMMMMMMMMMMMMMMMMMMMMMMMX.          Working Set: 17.8 GiB
+  kMMMMMMMMMMMMMMMMMMMMMMMMWd.        Bus width:   128 bit
+  'XMMMMMMMMMMMMMMMMMMMMMMMMMMk       TG Mem:      32 KB
+   'XMMMMMMMMMMMMMMMMMMMMMMMMK.       Peak Perf.:  4.04 TFLOP/s
+     kMMMMMMMMMMMMMMMMMMMMMMd         Peak (FP16): 8.08 TFLOP/s
+      ;KMMMMMMMWXXWMMMMMMMk.          Features:    HW RT, Dynamic Caching, Mesh
+        "cooc*"    "*coo'"
+```
 
 # Table of contents
 <!-- UPDATE with: doctoc --notitle README.md -->
@@ -86,25 +111,38 @@ First, make sure that your GPU is enabled. You can print enabled GPUs with `lspc
 
 If there is a NVIDIA GPU or Intel iGPU in the system and the appropiate backend is enabled but gpufetch does not detect the GPU, please create a new issue with the provided error message (in the gpufetch output) on the [issues page](https://github.com/Dr-Noob/gpufetch/issues).
 
-## 3. Installation (building from source)
+## 3. Installation
+
+### macOS (Apple Silicon) — Prebuilt Binary
+Download `gpufetch-v0.31-macos-arm64.tar.gz` from [GitHub Releases](https://github.com/Talhamehar007/gpufetch/releases/latest):
+
+```bash
+tar -xzf gpufetch-v0.31-macos-arm64.tar.gz
+install -m 0755 gpufetch ~/.local/bin/gpufetch
+gpufetch
+```
+
+### Building from Source
 You will need (mandatory):
 
-- C++ compiler (e.g, `g++`)
+- C++ compiler (`clang++` via Xcode Command Line Tools on macOS, or `g++` on Linux)
 - `zlib`
 - `cmake`
 - `make`
 
-and optionally:
+and optionally (Linux):
 
 - CUDA (needed for CUDA backend)
 - pciutils (a local copy will be downloaded if pciutils is not installed)
 
-To build gpufetch, just clone the repo and run `./build.sh`:
-
 ```bash
-# macOS (Apple Silicon — requires Xcode Command Line Tools & cmake)
+git clone https://github.com/Talhamehar007/gpufetch.git
+cd gpufetch
+
+# macOS (Apple Silicon)
 ./build.sh metal
-./gpufetch
+install -m 0755 build/gpufetch ~/.local/bin/gpufetch
+gpufetch
 
 # Linux (pick one or more: cuda, hsa, intel)
 ./build.sh cuda

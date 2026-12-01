@@ -12,7 +12,7 @@
 #include "pci.hpp"
 #endif
 
-static const char* VERSION = "0.30";
+static const char* VERSION = "0.31";
 
 void print_help(char *argv[]) {
   const char **t = args_str;
@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
 
   struct gpu_list* list = get_gpu_list();
   if(list_gpus()) {
-    return print_gpus_list(list);
+    return print_gpus_list(list) ? EXIT_SUCCESS : EXIT_FAILURE;
   }
 
   if(get_num_gpus_available(list) == 0) {
